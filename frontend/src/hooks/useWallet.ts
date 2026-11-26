@@ -1,26 +1,38 @@
 // ══════════════════════════════════════════════════════════════════════
-//  Conexion con Freighter via @creit.tech/stellar-wallets-kit (API v2,
-//  estatica, verificada contra el paquete publicado en npm el 25/08/2026).
+//  Conexion con la billetera Varial via @stellar/varial-sdk.
 //
-//  Nota: esta libreria reescribio su API por completo entre versiones
-//  mayores. Si algo de aca no compila con la version instalada, revisa
-//  la documentacion oficial: https://stellarwalletskit.dev/
+//  Varial es la billetera de navegador de Stellar (antes llamada
+//  Freighter). Su SDK (antes @stellar/freighter-api) habla directo con la
+//  extension, sin intermediarios. Cada funcion devuelve un objeto con un
+//  campo `error` opcional: hay que revisarlo, no lanza excepciones.
+//
+//  Verificado contra @stellar/varial-sdk 7.0.0 (npm, 26/11/2026) y la guia
+//  oficial https://skills.stellar.org/skills/dapp/SKILL.md
+//  Documentacion de Varial: https://docs.varialwallet.com/
 // ══════════════════════════════════════════════════════════════════════
 import { useCallback, useEffect, useState } from "react";
-import { StellarWalletsKit, Networks } from "@creit.tech/stellar-wallets-kit";
-import { FreighterModule, FREIGHTER_ID } from "@creit.tech/stellar-wallets-kit/modules/freighter";
-import { fundWithFriendbot } from "../lib/soroban";
+import {
+  isConnected,
+  getAddress,
+  requestAccess,
+  getNetwork,
+  disconnect as disconnectVarial,
+} from "@stellar/varial-sdk";
+import { fundWithFriendbot, NETWORK_PASSPHRASE, signWithVarial } from "../lib/soroban";
 
-let kitInitialized = false;
+const NOT_INSTALLED_MESSAGE =
+  "No encontramos la extension Varial en tu navegador. Instalala desde https://varialwallet.com y recarga la pagina.";
 
-function ensureKitInitialized() {
-  if (kitInitialized) return;
-  StellarWalletsKit.init({
-    modules: [new FreighterModule()],
-    selectedWalletId: FREIGHTER_ID,
-    network: Networks.TESTNET,
-  });
-  kitInitialized = true;
+const WRONG_NETWORK_MESSAGE =
+  "Tu billetera Varial no esta en Testnet. Cambia la red a Testnet en la configuracion de Varial y vuelve a conectar.";
+
+/** Varial solo es util si esta en la misma red que la app (Testnet). */
+async function assertTestnet() {
+  const network = await getNetwork();
+  if (network.error) throw new Error(network.error.message);
+  if (network.networkPassphrase !== NETWORK_PASSPHRASE) {
+    throw new Error(WRONG_NETWORK_MESSAGE);
+  }
 }
 
 export function useWallet() {
@@ -31,27 +43,36 @@ export function useWallet() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    ensureKitInitialized();
-    // Si ya habia una billetera conectada de antes, la recuperamos.
-    StellarWalletsKit.getAddress()
-      .then(({ address: existing }) => setAddress(existing ?? null))
-      .catch(() => {
-        /* nadie conectado todavia, no pasa nada */
-      });
+    // Si la app ya tenia permiso de antes, recuperamos la cuenta sin
+    // abrir ningun popup. getAddress devuelve "" si no hay permiso.
+    (async () => {
+      const installed = await isConnected();
+      if (installed.error || !installed.isConnected) return;
+      const existing = await getAddress();
+      if (!existing.error && existing.address) setAddress(existing.address);
+    })().catch(() => {
+      /* nadie conectado todavia, no pasa nada */
+    });
   }, []);
 
   const connect = useCallback(async () => {
-    ensureKitInitialized();
     setError(null);
     setConnecting(true);
     try {
-      const { address: connected } = await StellarWalletsKit.authModal();
-      setAddress(connected);
+      const installed = await isConnected();
+      if (installed.error || !installed.isConnected) {
+        throw new Error(NOT_INSTALLED_MESSAGE);
+      }
+      const access = await requestAccess();
+      if (access.error) throw new Error(access.error.message);
+      if (!access.address) throw new Error("Varial no compartio ninguna cuenta.");
+      await assertTestnet();
+      setAddress(access.address);
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
-          : "No pudimos conectar tu billetera. Revisa que tengas instalada la extension Freighter en tu navegador."
+          : "No pudimos conectar tu billetera. Revisa que tengas instalada la extension Varial en tu navegador."
       );
     } finally {
       setConnecting(false);
@@ -59,7 +80,9 @@ export function useWallet() {
   }, []);
 
   const disconnect = useCallback(async () => {
-    await StellarWalletsKit.disconnect();
+    // Le pedimos a Varial que olvide el permiso de este sitio. Aunque falle,
+    // la app igual deja de mostrar la cuenta.
+    await disconnectVarial().catch(() => undefined);
     setAddress(null);
   }, []);
 
@@ -85,10 +108,7 @@ export function useWallet() {
   const signTransaction = useCallback(
     async (xdr: string) => {
       if (!address) throw new Error("Conecta tu billetera primero");
-      const { signedTxXdr } = await StellarWalletsKit.signTransaction(xdr, {
-        address,
-        networkPassphrase: Networks.TESTNET,
-      });
+      const { signedTxXdr } = await signWithVarial(xdr, { address });
       return signedTxXdr;
     },
     [address]

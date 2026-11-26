@@ -72,6 +72,6 @@ echo "   3. Cuando llegue el momento, vas a ver quien te mando la tuya."
 echo "   4. Busca tu contrato en Stellar Expert:"
 echo "      https://stellar.expert/explorer/testnet/contract/${TOKEN_ID}"
 echo "   5. Completa MI-TOKEN.md con ese link y tu comprobante."
-echo "   6. Guarda tu avance:"
-echo -e "${BOLD}      git add . && git commit -m \"Reto 4: en el sorteo\" && git push${RESET}"
+echo "   6. Cuando ya hayas enviado tu caja, guarda tu avance:"
+echo -e "${BOLD}      git add . && git commit -m \"Reto 4: mande mi caja\" && git push${RESET}"
 echo

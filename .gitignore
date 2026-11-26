@@ -1,6 +1,8 @@
 # Rust / Soroban
 /target
 Cargo.lock
+# Snapshots que genera soroban-sdk al correr los tests
+test_snapshots/
 
 # Node / frontend
 frontend/node_modules

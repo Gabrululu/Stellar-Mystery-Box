@@ -1,6 +1,7 @@
 {
   "name": "stellar-mystery-box-frontend",
   "private": true,
+  "packageManager": "pnpm@12.19.0+sha512.87327b6619853205834e4be59ba3a231e303d9f5e435912ede3312b7539b79af890942f6513b05a4690745666888045c09b33fc420c2cd2d3bd95c01ba21dbeb",
   "version": "0.1.0",
   "type": "module",
   "scripts": {
@@ -9,8 +10,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@creit.tech/stellar-wallets-kit": "^2.5.0",
     "@stellar/stellar-sdk": "^17.0.1",
+    "@stellar/varial-sdk": "^7.0.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },

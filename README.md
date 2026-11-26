@@ -50,13 +50,15 @@ pnpm --version
 
 Si los tres responden algo (sin ningun error), ya puedes seguir.
 
-### 4. Instala y configura tu billetera Freighter
+### 4. Instala y configura tu billetera Varial
 
-**[Freighter](https://www.freighter.app/)** es una billetera digital para
-Stellar: una extension de navegador que guarda tus monedas y firma tus
-operaciones en tu nombre, como una llave digital. Instalala en tu navegador
-normal (no dentro del Codespace) y crea una billetera nueva. Despues,
-dentro de Freighter:
+**[Varial](https://varialwallet.com/)** (antes llamada Freighter) es la
+billetera digital de Stellar: una extension de navegador que guarda tus
+monedas y firma tus operaciones en tu nombre, como una llave digital.
+Instalala en tu navegador normal (no dentro del Codespace) y crea una
+billetera nueva. Si ya tienes Freighter instalada, puedes usarla tal
+cual: Varial es la misma billetera con su nuevo nombre. Despues, dentro
+de Varial:
 
 1. Abre la extension y entra en el icono de engranaje (Configuracion).
 2. Busca la opcion de red (Network).
@@ -67,9 +69,10 @@ adelante, durante el propio taller.
 
 ### 5. Sigue los retos
 
-Abre [`RETOS.md`](./RETOS.md): ahi esta la guia completa, paso a paso, de
-los 4 retos del taller. Cada reto termina con un commit en tu fork, y esa
-es la forma en que medimos el avance de la sala. El objetivo es que
+Abre [`RETOS.md`](./RETOS.md): ahi esta la guia completa, paso a paso,
+del taller: un calentamiento (Reto 0) y 4 retos. Cada uno de los 4 retos
+termina con un commit en tu fork, y esa es la forma en que medimos el
+avance de la sala. El objetivo es que
 llegues al Commit 4 con tu propia moneda funcionando de verdad en Stellar
 Testnet.
 
@@ -84,10 +87,10 @@ Testnet.
 
 ## Requisitos locales (sólo si no usas Codespaces)
 
-Necesitas instalar estas cinco herramientas. Si nunca las usaste, aquí va para qué sirve cada una:
+Necesitas instalar estas herramientas. Si nunca las usaste, aquí va para qué sirve cada una:
 
 - **git** — para clonar (descargar) este repositorio.
-- **Node.js (18+) con pnpm** — para instalar y correr el frontend (la página web).
+- **Node.js (22+) con pnpm** — para instalar y correr el frontend (la página web).
 - **Rust con el target `wasm32v1-none`** — para compilar el contrato de Rust a WebAssembly, el formato que Soroban ejecuta en la red.
 - **Stellar CLI** (`stellar`) — la herramienta de línea de comandos oficial para crear identidades, desplegar contratos e interactuar con la red Stellar.
 
@@ -102,13 +105,13 @@ A continuación, cómo instalar cada una según tu sistema operativo.
 # git (normalmente ya viene instalado; si no):
 sudo apt update && sudo apt install -y git build-essential pkg-config libssl-dev
 
-# Node.js 18+ (via nvm, evita permisos raros de npm global)
+# Node.js 22+ (via nvm, evita permisos raros de npm global)
 curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash
 source ~/.bashrc
 nvm install --lts
 
-# pnpm
-corepack enable
+# pnpm (igual que en el Codespace; no uses corepack, en Node 25+ ya no viene incluido)
+npm install -g pnpm@latest
 
 # Rust
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
@@ -116,7 +119,7 @@ source "$HOME/.cargo/env"
 rustup target add wasm32v1-none
 
 # Stellar CLI (tarda varios minutos en compilar)
-cargo install --locked stellar-cli --no-default-features
+cargo install --locked stellar-cli --version 30.0.1 --no-default-features
 ```
 </details>
 
@@ -127,8 +130,8 @@ cargo install --locked stellar-cli --no-default-features
 # Homebrew, si no lo tienes: https://brew.sh
 brew install git node
 
-# pnpm
-corepack enable
+# pnpm (igual que en el Codespace; no uses corepack, en Node 25+ ya no viene incluido)
+npm install -g pnpm@latest
 
 # Rust
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
@@ -136,7 +139,7 @@ source "$HOME/.cargo/env"
 rustup target add wasm32v1-none
 
 # Stellar CLI (tarda varios minutos en compilar)
-cargo install --locked stellar-cli --no-default-features
+cargo install --locked stellar-cli --version 30.0.1 --no-default-features
 ```
 </details>
 
@@ -145,6 +148,16 @@ Después de instalar, verifica que todo esté en el `PATH` con:
 git --version && node --version && pnpm --version && rustc --version && stellar --version
 ```
 Si algún comando "no se encuentra" tras instalarlo, cierra y vuelve a abrir la terminal (o corre `source ~/.bashrc` / `source ~/.zshrc`) para que tome el `PATH` actualizado.
+
+Por último, clona tu fork e instala las dependencias del frontend (en el Codespace esto se hace solo):
+
+```bash
+git clone https://github.com/TU-USUARIO/Stellar-Mystery-Box.git
+cd Stellar-Mystery-Box
+cd frontend && pnpm install && cd ..
+```
+
+Después sigue desde el paso 4 de arriba (billetera Varial) y luego [`RETOS.md`](./RETOS.md). Donde los retos dicen "Codespaces", tú abres directamente `http://localhost:5173`.
 
 ## Estructura del repositorio
 
@@ -161,4 +174,5 @@ MI-TOKEN.md                -> tu comprobante final
 
 Revisa primero la sección de tu reto en [`RETOS.md`](./RETOS.md): cada uno
 tiene un punto de control ("¿Como sé que lo logré?"). Si sigues sin poder
-avanzar o cualquier otra duda, consultarlo por la comunidad.
+avanzar, o tienes cualquier otra duda, consulta en la comunidad del
+taller.

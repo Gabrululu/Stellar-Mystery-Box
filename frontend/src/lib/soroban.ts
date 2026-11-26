@@ -9,10 +9,27 @@
 //  https://developers.stellar.org/docs/build/guides/transactions/invoke-contract-tx-sdk
 // ══════════════════════════════════════════════════════════════════════
 import { contract, Networks } from "@stellar/stellar-sdk";
-import { StellarWalletsKit } from "@creit.tech/stellar-wallets-kit";
+import { signTransaction as varialSignTransaction } from "@stellar/varial-sdk";
 
 const RPC_URL = "https://soroban-testnet.stellar.org";
 export const NETWORK_PASSPHRASE = Networks.TESTNET;
+
+/**
+ * Firma un XDR con Varial. El SDK devuelve `{ error }` en vez de lanzar,
+ * asi que lo convertimos en excepcion para que contract.Client (y la UI)
+ * se enteren si el usuario rechazo la firma.
+ */
+export async function signWithVarial(
+  xdr: string,
+  opts?: { networkPassphrase?: string; address?: string }
+) {
+  const res = await varialSignTransaction(xdr, {
+    networkPassphrase: opts?.networkPassphrase ?? NETWORK_PASSPHRASE,
+    address: opts?.address,
+  });
+  if (res.error) throw new Error(res.error.message || "Varial no firmo la transaccion.");
+  return { signedTxXdr: res.signedTxXdr, signerAddress: res.signerAddress };
+}
 
 /** Forma minima de lo que devuelve cada metodo del Client (result + signAndSend). */
 export interface AssembledCall<T> {
@@ -29,7 +46,7 @@ export async function getContractClient<T = unknown>(
     networkPassphrase: NETWORK_PASSPHRASE,
     rpcUrl: RPC_URL,
     publicKey: publicKey ?? undefined,
-    signTransaction: (xdr, opts) => StellarWalletsKit.signTransaction(xdr, opts),
+    signTransaction: (xdr, opts) => signWithVarial(xdr, opts),
   });
 }
 

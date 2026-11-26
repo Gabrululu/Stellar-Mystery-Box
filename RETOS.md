@@ -1,7 +1,8 @@
 # 🕵️ RETOS — Stellar Mystery Box
 
-Cuatro retos, cuatro commits, un token propio y un sorteo tipo "amigo
-invisible" en Stellar Testnet: creas tu moneda, le agregas un poder, la
+Un calentamiento (Reto 0, sin commit) y cuatro retos con un commit cada
+uno, para tener un token propio y un sorteo tipo "amigo invisible" en
+Stellar Testnet: creas tu moneda, le agregas un poder, la
 desplegas, te anotas en el sorteo compartido de la sala, y el contrato
 decide quien le manda su caja a quien, sin que nadie se autoasigne. Cada
 reto tiene una **Ruta Explorer** (copiar, pegar, ajustar un par de
@@ -60,7 +61,9 @@ tener el nombre y el tema de tu caja.
    ```
 
 4. (Opcional pero recomendado) Abre `frontend/src/config/tokenConfig.ts` y
-   pon el emoji, el color y el lema de tu caja ahi tambien.
+   pon el emoji, el color y el lema de tu caja ahi tambien. El emoji y el
+   lema son los que va a ver el resto de la sala cuando te sumes al
+   sorteo desde la pagina en el Reto 4.
 
 ### ✅ Como se que lo logre
 
@@ -106,10 +109,15 @@ sorteo, asi que vale la pena entenderla.
    pnpm run test:contracts
    ```
 
-   Vas a ver varios tests fallando (son justo los del Reto 2). Ve
-   ajustando tu codigo hasta que todos pasen en verde.
+   Antes de completar la funcion, vas a ver 3 tests en `FAILED`: son los
+   de `transfer_with_fee`, los del Reto 2. Ve ajustando tu codigo y
+   vuelve a correr el comando hasta que todos pasen en verde.
 
 ### 🔍 Ruta Explorer (si prefieres copiar y entender despues)
+
+Reemplaza la funcion `transfer_with_fee` completa (desde
+`pub fn transfer_with_fee` hasta la `}` que la cierra, incluido el
+`panic!` de relleno) por esta version ya resuelta:
 
 ```rust
 pub fn transfer_with_fee(env: Env, from: Address, to: Address, amount: i128) {
@@ -139,7 +147,8 @@ pub fn transfer_with_fee(env: Env, from: Address, to: Address, amount: i128) {
 ### ✅ Como se que lo logre
 
 `pnpm run test:contracts` corre y **todos** los tests aparecen en verde
-(`ok`), sin ningun `FAILED`.
+(`ok`), sin ningun `FAILED`. Al final vas a ver dos lineas
+`test result: ok.`: una de tu token y otra del sorteo compartido.
 
 ### Commit 2
 
@@ -153,7 +162,7 @@ git add . && git commit -m "Reto 2: active el poder de mi token" && git push
 
 **Que vas a lograr:** que tu token exista de verdad en la red de pruebas
 de Stellar, con su propia direccion (CONTRACT_ID), y que tu billetera de
-Freighter quede conectada a esa misma cuenta.
+Varial quede conectada a esa misma cuenta.
 
 ### Pasos
 
@@ -184,7 +193,7 @@ Freighter quede conectada a esa misma cuenta.
    - En `frontend/.env` (crealo copiando `frontend/.env.example` si
      todavia no existe), en la variable `VITE_MYSTERY_TOKEN_CONTRACT_ID`.
 
-4. Importa esa misma identidad en Freighter. Tu moneda se acuño a nombre
+4. Importa esa misma identidad en Varial. Tu moneda se acuño a nombre
    de la identidad que creaste en el paso 1, no de una billetera nueva:
    si en el Reto 4 conectas una billetera distinta, vas a ver tu balance
    en cero aunque tu moneda si exista. Para evitarlo, muestra la clave
@@ -195,10 +204,14 @@ Freighter quede conectada a esa misma cuenta.
    ```
 
    Copia la clave secreta que aparece (empieza con `S...`). Despues, en
-   Freighter: menu (los tres puntos) → "Add account" → "Import a Stellar
+   Varial: menu (los tres puntos) → "Add account" → "Import a Stellar
    secret key" → pegala ahi. Verifica que la red siga en Testnet y deja
    esa cuenta seleccionada como la activa: va a ser la billetera que
    conectes en el Reto 4.
+
+   Para confirmar que es la misma cuenta, corre
+   `stellar keys address tu-alias`: la direccion que aparece (empieza con
+   `G...`) tiene que ser la misma que muestra Varial.
 
    ⚠️ Esa clave es solo de Testnet, sin valor real, y es tuya: nunca la
    compartas ni la subas al repositorio. Cada participante genera y usa
@@ -208,7 +221,7 @@ Freighter quede conectada a esa misma cuenta.
 
 El script termino sin errores, tienes un `CONTRACT_ID` que empieza con
 `C` pegado en `MI-TOKEN.md` y en `frontend/.env`, y ya importaste la
-clave secreta de tu identidad en Freighter (paso 4).
+clave secreta de tu identidad en Varial (paso 4).
 
 ### Commit 3
 
@@ -216,10 +229,10 @@ clave secreta de tu identidad en Freighter (paso 4).
 git add . && git commit -m "Reto 3: desplegado en Testnet" && git push
 ```
 
-> ⚠️ No hagas commit de tu `frontend/.env` con datos sensibles: tranquilo,
-> el `CONTRACT_ID` no es secreto, pero el `.gitignore` del repo igual
-> excluye `frontend/.env` por prolijidad. Anotalo tambien en
-> `MI-TOKEN.md`, que si se guarda en el repositorio.
+> 💡 `frontend/.env` no se sube con el commit (el repo lo ignora a
+> proposito), por eso el `CONTRACT_ID` tambien va en `MI-TOKEN.md`, que
+> si queda guardado en tu repositorio. El `CONTRACT_ID` es publico, no
+> es un secreto.
 
 ---
 
@@ -230,48 +243,66 @@ mandarle tu caja a quien te toque, y descubrir quien te la manda.
 
 ### Pasos
 
-1. Levanta el frontend (si no lo tienes corriendo ya):
+1. Necesitas el `EXCHANGE_ID` del sorteo, te lo da quien organiza el
+   taller. Pegalo en `frontend/.env`, en la variable
+   `VITE_MYSTERY_EXCHANGE_CONTRACT_ID`. En ese mismo archivo tiene que
+   estar tu `VITE_MYSTERY_TOKEN_CONTRACT_ID` del Reto 3.
+
+2. Levanta el frontend:
 
    ```bash
    pnpm run dev
    ```
 
-   Abre el puerto **5173** que Codespaces te va a ofrecer reenviar.
+   Si ya lo tenias corriendo desde antes, detenlo en esa terminal con
+   `Ctrl + C` y vuelve a correr `pnpm run dev`: la pagina solo lee
+   `frontend/.env` al arrancar. Abre el puerto **5173** que Codespaces te
+   va a ofrecer reenviar.
 
-2. Necesitas el `EXCHANGE_ID` del sorteo, te lo da quien organiza el
-   taller. Pegalo en `frontend/.env`, en
-   `VITE_MYSTERY_EXCHANGE_CONTRACT_ID`.
+3. En la tarjeta "🔮 Tu moneda", toca **🔗 Conectar mi billetera** y
+   acepta la conexion en la ventana de Varial. Revisa que la direccion
+   que muestra la pagina sea la de tu identidad del Reto 3 (la que
+   importaste en Varial).
 
-3. Sumate al sorteo desde el frontend (boton **🎲 Sumarme al sorteo**
-   dentro de la tarjeta "El sorteo", despues de conectar tu billetera) o
-   desde la terminal:
+4. Sumate al sorteo. Tienes dos caminos, usa **solo uno**:
+   - **Desde la pagina:** en la tarjeta "🎲 El sorteo", toca
+     **🎲 Sumarme al sorteo** y firma la operacion en Varial.
+   - **Desde la terminal:**
 
-   ```bash
-   pnpm run register tu-alias TU_CONTRACT_ID EXCHANGE_ID
-   ```
+     ```bash
+     pnpm run register tu-alias TU_CONTRACT_ID EXCHANGE_ID
+     ```
 
-4. Espera. Cuando la mayoria de la sala ya se anoto, quien organiza el
-   taller dispara el sorteo. Apenas eso pasa, en la tarjeta "El sorteo"
-   vas a ver a quien le tienes que mandar tu caja (con su emoji, nombre y
-   lema).
+     El script te va a preguntar un emoji y un lema para tu caja
+     (Enter deja los valores por defecto).
 
-5. Elige cuanto de tu moneda le quieres regalar y toca **🎁 Enviar mi
-   caja**. Esto llama a tu `transfer_with_fee` (el poder que activaste en
-   el Reto 2), asi que a quien le mandes le va a llegar el monto menos la
-   comision del 1%.
+   En la pagina vas a ver el mensaje "✅ Ya estas en el sorteo.
+   Esperando a que se sortee." (si te sumaste desde la terminal,
+   recarga la pagina para verlo).
 
-6. Mas adelante (cuando llegue el horario que fijo quien organiza el
-   taller) vas a ver ahi mismo quien te mando la caja, y cuanto ya
-   tienes de esa moneda.
+5. Espera. Cuando la mayoria de la sala ya se anoto, quien organiza el
+   taller dispara el sorteo y lo avisa. Cuando lo avise, recarga la
+   pagina (no se actualiza sola): en la tarjeta "🎲 El sorteo" vas a ver
+   a quien le tienes que mandar tu caja (con su emoji, nombre y lema).
 
-7. Busca tu contrato en **Stellar Expert** (el explorador de la red de
-   Stellar) para tener un link publico de tu token:
+6. Escribe cuanto de tu moneda le quieres regalar, toca
+   **🎁 Enviar mi caja** y firma la operacion en Varial. Esto llama a tu
+   `transfer_with_fee` (el poder que activaste en el Reto 2), asi que a
+   quien le mandes le va a llegar el monto menos la comision del 1%.
+
+7. Mas adelante, cuando llegue el horario que fijo quien organiza el
+   taller, recarga la pagina: ahi mismo vas a ver quien te mando la caja
+   y cuanto ya tienes de esa moneda.
+
+8. Busca tu contrato en **Stellar Expert** (el explorador de la red de
+   Stellar) para tener un link publico de tu token, cambiando
+   `TU_CONTRACT_ID` por el tuyo:
 
    ```
    https://stellar.expert/explorer/testnet/contract/TU_CONTRACT_ID
    ```
 
-8. Completa [`MI-TOKEN.md`](./MI-TOKEN.md) con todos los campos, incluido
+9. Completa [`MI-TOKEN.md`](./MI-TOKEN.md) con todos los campos, incluido
    ese link.
 
 ### ✅ Como se que lo logre
@@ -299,5 +330,5 @@ paso, ayuda a algun compañero que vaya mas atras:
 - **Estetica propia:** personaliza los colores y el diseño del frontend
   en `frontend/src/styles.css`.
 - **Segundo token:** publica una segunda caja con otro tema, cambiando
-  las constantes del Reto 1 y corriendo `deploy-testnet.sh` con otro
-  alias.
+  las constantes del Reto 1 y corriendo
+  `pnpm run deploy:testnet otro-alias` con un alias distinto.
